@@ -15,6 +15,16 @@ import tarfile
 
 VERSION='0.1.0-beta.22'
 
+def image_boot_cmdline(text, *, shared_sd):
+ # Raspberry Pi OS handles `resize` in the initramfs, before our first-boot
+ # service can create the data partition in the unallocated tail of the disk.
+ removed = ('init=', 'systemd.run=', 'systemd.run_success_action=',
+            'systemd.unit=', 'ds=nocloud', 'cfg80211.ieee80211_regdom=')
+ words = [word for word in text.split()
+          if not word.startswith(removed) and not (shared_sd and word == 'resize')]
+ words.append('cfg80211.ieee80211_regdom=DE')
+ return ' '.join(words) + '\n'
+
 def main():
  root=Path(sys.argv[1]).resolve();payload=Path(sys.argv[2]).resolve();profile_id=sys.argv[3] if len(sys.argv)>3 else 'standard'
  if profile_id not in ('standard','pi3b-sampler'):raise SystemExit('Unknown image hardware profile')
@@ -132,8 +142,7 @@ def main():
  (root/'var/lib/dbus/machine-id').symlink_to('/etc/machine-id')
  (root/'var/lib/samba/private').mkdir(mode=0o700,parents=True,exist_ok=True)
  cmdline=root/'boot/firmware/cmdline.txt'
- words=[w for w in cmdline.read_text().split() if not w.startswith(('init=','systemd.run=','systemd.run_success_action=','systemd.unit=','ds=nocloud','cfg80211.ieee80211_regdom='))]
- words.append('cfg80211.ieee80211_regdom=DE');cmdline.write_text(' '.join(words)+'\n')
+ cmdline.write_text(image_boot_cmdline(cmdline.read_text(), shared_sd=profile_id=='standard'))
  # First boot prepares the storage on the newly flashed card.
  assert not (root/'var/lib/machinista/initialized').exists()
  assert not list((root/'etc/NetworkManager/system-connections').iterdir())

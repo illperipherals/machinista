@@ -2,6 +2,8 @@
 
 ## Beta 22 Pi image refresh — shared SD storage (2026-11-30)
 
+- Disable Raspberry Pi OS root expansion in the exFAT image so first boot can
+  use the remaining SD space for the shared volume. Verified on a Pi 4B.
 - On first boot, the Pi 4/5 exFAT image creates a `MACHINISTA` volume in the
   free space after the Linux system. Manage `Samples`, `Projects`, `Exports`
   and `Sample Kits` directly on macOS and Windows.

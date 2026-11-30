@@ -1,8 +1,24 @@
 # Changelog
 
+## Beta 22 Pi image refresh — shared SD storage (2026-11-30)
+
+- On first boot, the Pi 4/5 exFAT image creates a `MACHINISTA` volume in the
+  free space after the Linux system. Manage `Samples`, `Projects`, `Exports`
+  and `Sample Kits` directly on macOS and Windows.
+- Expansion folders keep their kit samples, previews, artwork and logos together.
+  WebUI uploads and browsing use the same storage.
+- The image includes the Song Arranger and APT transition fixes below.
+
 ## Unreleased — Song Arranger (2026-11-23)
 
 - INSERT places the current scene after the selected song entry and selects the new entry. SHIFT + INSERT inserts before the selection.
+
+## Unreleased — updater package transitions (2026-11-21)
+
+- Update installable OS packages without removals, holding replacement transitions
+  instead of aborting the signed application update (observed with libcamera).
+- Keep application signature, busy checks, rollback and real APT-error handling.
+  Existing privileged updater services require a separate trusted repair.
 
 ## 0.1.0-beta.22 — 20 November 2026
 

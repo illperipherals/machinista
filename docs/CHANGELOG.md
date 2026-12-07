@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-beta.23 — 7 December 2026
+
+- Recall external synth patches with MIDI Program Change. Send a program from
+  the Sound MIDI page or let the saved project recall it on load.
+- Keep the transport in phase when switching scenes with Retrigger off.
+  Patterns shared by two scenes no longer restart at that scene boundary.
+- Song mode inserts scenes after the selection. Hold Shift to insert before it.
+- The Pi 4/5 image creates a shared exFAT volume for samples, projects, exports
+  and Sample Kits.
+
 ## Beta 22 Pi image refresh — shared SD storage (2026-11-30)
 
 - Disable Raspberry Pi OS root expansion in the exFAT image so first boot can

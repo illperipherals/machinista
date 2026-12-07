@@ -25,7 +25,7 @@ class Workspaces:
         self.project_choice = 0
         self.song_index = 0
         self.song_playing = False
-        self.song_bar = 0;self.song_phase_origin=0
+        self.song_bar = 0;self.song_phase_origin=0;self.scene_boundary_origin=0
         self.pending_scene = None
         self.option_field = 0
         self.confirmation = None
@@ -73,6 +73,7 @@ class Workspaces:
         # Preserve the active project as a recovery slot before replacement.
         self.save()
         self.project_generation+=1
+        self.midi_program_project+=1
         self.automation_restore()
         self.project = project
         self.playing = self.recording = False

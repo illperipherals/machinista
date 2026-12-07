@@ -35,6 +35,12 @@ Select the MK3 under Settings → Audio → Interface. It exposes two input chan
 
 The DIN MIDI input and output appear as **Maschine MK3 MIDI 1** under MIDI input/output settings. USB audio and MIDI stay attached to their Linux drivers; the display transport claims only USB interface 5.
 
+### External synth programs
+
+Select the connected port in **Settings → MIDI Out**. On the controller, open **Channel → Sound** and page right to **MIDI**. Enable **EXT MIDI**, set **Channel** to match the synth, and choose a **Program** from 001 to 128. Press **Send** to switch the synth now. Turn on **Recall on Load** and save the project to send that program when the project opens and the MIDI output is available. The program itself is stored on the synth. Program 001 sends MIDI value 0.
+
+Each receiving MIDI channel can recall one program. If Sounds request different programs on the same channel, automatic recall skips that channel and shows a conflict. For a Korg monologue, enable **MIDI Rx Prog Chg** under **Global 5** and use programs 001–100.
+
 ## Verification
 
 The attached MK3 passed all 101 calibration steps: buttons/LEDs, encoders, touch sensors, pads, RGB and the Smart Strip. Local and ARM tests cover framing, RGB565 colors, pad order, releases/retriggers, encoder wrap, device preferences and shared surface regressions. A separate ALSA test opened four playback channels and two capture channels at 48 kHz with no reported errors; the MIDI port opened in both directions. Physical audio listening, DIN cable transmission, live performance load, pedal behavior and extended workflow acceptance remain hardware checks, not automated-test guarantees.

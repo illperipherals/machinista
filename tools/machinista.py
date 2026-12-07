@@ -27,6 +27,7 @@ from app.step_display import StepDisplay
 from app.devices import discover
 from app.audio import AudioBackend
 from app.midi import MidiBackend
+from app.midi_programs import MidiProgramRecall, program_message
 from app.midi_sync import MidiClock
 from app.midi_performance import MidiPerformance
 from app.waveform import Waveforms
@@ -190,6 +191,7 @@ def main():
             display_budget=DisplayBudget();display_budget_page=app.page
             next_led=0;last_led_state=None;leds=led_report(app,channels)
             last_midi_config = None
+            program_recall=MidiProgramRecall()
             midi_retry=RetryGate();loop_watch=LoopWatch(diagnostics=True);next_health=0
             audio_retry = None;next_clock_report=0
             print('Machinista ready; MAIN opens settings', flush=True)
@@ -396,6 +398,8 @@ def main():
                     break
                 try:
                     midi.poll()
+                    if midi.output and last_midi_config and last_midi_config[2]==app.settings['midi_out']:
+                        program_recall.poll(app,midi)
                     for status,data in midi.take_events():
                         if status>=0xf0:
                             change=midi_clock.receive(status,data,time.monotonic(),app.settings['midi_offset'])
@@ -528,7 +532,16 @@ def main():
                     try:
                         if app.page!='STRETCH' and stretch_jobs.latest is not None:
                             stretch_jobs.cancel();audio.command('preview_stop')
-                        if action == 'stems':
+                        if action == 'midi_program':
+                            project,port,program=value
+                            if project!=app.midi_program_project or port!=app.settings['midi_out']:
+                                app.message='MIDI ROUTE CHANGED'
+                            elif not midi.output or not last_midi_config or last_midi_config[2]!=port:
+                                app.message='SELECT CONNECTED MIDI OUT'
+                            else:
+                                midi.send(program_message(*program))
+                                app.message=f'PROGRAM {program[1]:03d} SENT'
+                        elif action == 'stems':
                             stem_control.submit(value)
                         elif action == 'update':
                             update_control.submit(value)

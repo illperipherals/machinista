@@ -64,7 +64,8 @@ def digest_region(source, length):
 
 
 def filesystem_space(path, env):
-    result = subprocess.check_output(['tune2fs', '-l', str(path)], env=env, text=True)
+    result = subprocess.check_output(['debugfs', '-R', 'stats', str(path)],
+                                     env=env, text=True)
     stats = dict(line.split(':', 1) for line in result.splitlines() if ':' in line)
     block_size = int(stats['Block size'])
     size = int(stats['Block count']) * block_size

@@ -80,7 +80,7 @@ After configuring the standard image and unmounting both partitions, run
 `python3 tools/prepare_pi_image_layout.py input.img output.img` before
 compression. The input must be an unmounted raw MBR image with a FAT boot
 partition and an ext4 system partition. The finalizer uses `e2fsck`,
-`resize2fs` and `tune2fs` from e2fsprogs. It leaves 10 GiB for the Linux
+`resize2fs` and `debugfs` from e2fsprogs. It leaves 10 GiB for the Linux
 partition and enforces at least 4 GiB available in the system filesystem at
 build time. The existing first-boot service creates the exFAT data partition
 from the remaining space. This image requires a 16 GB or larger SD card.

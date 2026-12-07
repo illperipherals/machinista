@@ -8,7 +8,7 @@ Maschine+ also needs an external Pi and must be in Controller mode.
 
 ## Before you begin
 
-You need a Raspberry Pi 4 or 5, its power supply, an SD card of at least 8 GB,
+You need a Raspberry Pi 4 or 5, its power supply, an SD card of at least 16 GB,
 a supported controller, and an audio device for headphones or speakers.
 On MK3 / Maschine+, the built-in audio interface can be your audio device: use
 the controller’s headphones or line outputs. Mikro / MK1 / MK2 need a separate
@@ -24,7 +24,9 @@ Use a spare SD card: writing the image erases the card you choose.
 1. Download the Pi 4/5 exFAT `.img.xz` and its `.sha256` file from the
    [current beta release](https://github.com/photogeen/machinista/releases/tag/v0.1.0-beta.23).
    The public image includes Machinista Synth sounds, but no drum sample pack
-   or third-party plug-ins. Private tester editions list their extras separately.
+   or third-party plug-ins. Private tester editions list their extras separately. The current image
+   reserves 10 GiB for Linux and Machinista updates. First boot assigns the rest
+   of the card to the shared exFAT volume.
 2. Open Raspberry Pi Imager. Choose **Use custom** and select the `.img.xz` file.
    You can use the compressed file directly.
 3. Choose your SD card. Check that it is the card you intend to erase.

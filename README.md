@@ -75,7 +75,7 @@ this setup lets you play without a laptop, monitor or mouse beside it.
 
 ## What do I need?
 
-A Raspberry Pi 4 or 5 with its power supply, an SD card of at least 8 GB, a
+A Raspberry Pi 4 or 5 with its power supply, an SD card of at least 16 GB, a
 supported controller below, and a supported audio device for headphones or
 speakers. A computer is needed to prepare the SD card. Afterwards, use the
 controller to make music; the browser page is there when you want easier file

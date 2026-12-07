@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 23 Pi image refresh — system update headroom
+
+- Reserve 10 GiB for Linux and Machinista on new Pi 4/5 images. First boot uses
+  the remaining space for the shared exFAT data volume.
+- Use an SD card of at least 16 GB for the larger system layout.
+- Existing cards can adopt the new layout by backing up their data, flashing
+  the replacement image and restoring their files.
+
 ## 0.1.0-beta.23 — 7 December 2026
 
 - Recall external synth patches with MIDI Program Change. Send a program from

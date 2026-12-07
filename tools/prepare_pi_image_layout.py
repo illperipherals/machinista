@@ -89,7 +89,10 @@ def prepare(source_path, output_path):
         while trailer := source.read(BLOCK_SIZE):
             if trailer != ZERO[:len(trailer)]:
                 raise ValueError('Unexpected data after the Linux partition')
-        subprocess.run(['e2fsck', '-fn', str(root)], env=env, check=True)
+        # resize2fs requires an offline check that records its completion.
+        check = subprocess.run(['e2fsck', '-fp', str(root)], env=env)
+        if check.returncode not in (0, 1):
+            check.check_returncode()
         with root.open('r+b') as temporary:
             temporary.truncate(SYSTEM_SIZE)
         subprocess.run(['resize2fs', str(root)], env=env, check=True)

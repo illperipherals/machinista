@@ -142,7 +142,7 @@ unchanged. No UPS detected means the original layouts are retained.
 
 The four-step fill uses estimated usable-energy percentage when a valid full
 reference exists. Otherwise it falls back to a coarse voltage estimate over
-10.8–12.6 V. Neither is a calibrated state-of-charge measurement. A lightning bolt on MK3/Maschine+ (a plus sign on monochrome displays)
+10.8–12.36 V. Neither is a calibrated state-of-charge measurement. A lightning bolt on MK3/Maschine+ (a plus sign on monochrome displays)
 indicates measured charging current; a question
 mark indicates unavailable telemetry. Low/critical states show an exclamation
 mark (and a warning color on color LCDs). LOW BATTERY briefly replaces the title
@@ -229,3 +229,15 @@ Idle still does not establish full charge or external-power presence.
 Install updated `app/ups.py` and `tools/ups_monitor.py`, then restart
 `machinista-ups.service`. This resets session counters and invalidates any
 full-charge reference. No application restart is needed for this change.
+
+## Observed full-voltage reference
+
+For this development pack, the voltage fallback fill uses **12.36 V as full**
+and 10.8 V as empty, based on the observed settled charging voltage. This replaces
+the earlier theoretical 12.6 V upper endpoint in the HUD and WebUI. It is a
+pack-specific display reference, not a charger setting or proof of cell balance.
+Load sag can reduce the voltage-based fill after unplugging. A valid integrated
+energy percentage takes priority and is not reset by reaching this voltage.
+
+To establish the current charged pack as 100% of the provisional usable-energy
+budget as well, use the explicit `full-reference` marker described above.

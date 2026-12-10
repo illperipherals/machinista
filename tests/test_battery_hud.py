@@ -33,7 +33,7 @@ class HUDTests(unittest.TestCase):
     def test_unknown_and_four_segment_voltage_estimate(self):
         app = SimpleNamespace(system_stats={})
         self.assertIsNone(snapshot(app))
-        for volts, expected in ((10, 0), (11.7, 2), (13, 4)):
+        for volts, expected in ((10, 0), (11.58, 2), (12.36, 4), (13, 4)):
             app.system_stats['ups'] = reading()
             app.system_stats['ups']['voltage_v'] = volts
             self.assertEqual(snapshot(app)['level'], expected)

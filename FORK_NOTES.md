@@ -51,7 +51,7 @@ session energy totals, and automatic-shutdown status.
 A small gauge labeled **Estimated level** shows an approximate energy-based
 percentage after an explicit full-charge reference. It uses the provisional
 18.2 Wh usable budget observed in the first discharge test. Without a reference,
-it falls back to a voltage-based estimate over 10.8–12.6 V. Its appearance changes for low battery, and unavailable readings hide
+it falls back to a voltage-based estimate over 10.8–12.36 V (the observed full-voltage reference for this pack). Its appearance changes for low battery, and unavailable readings hide
 the gauge. Warning and shutdown-blocked messages appear separately from the
 measurements.
 

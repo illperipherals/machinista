@@ -35,16 +35,16 @@ function renderUPS(u){
  const track=$('ups-gauge-track');
  if(gaugeValid){
   const volts=u.voltage_v,hasPercent=Number.isFinite(u.battery_percent);
-  const level=hasPercent?Math.max(0,Math.min(1,u.battery_percent/100)):Math.max(0,Math.min(1,(volts-10.8)/1.8));
+  const level=hasPercent?Math.max(0,Math.min(1,u.battery_percent/100)):Math.max(0,Math.min(1,(volts-10.8)/(12.36-10.8)));
   $('ups-gauge-voltage').textContent=hasPercent?'~'+Math.round(u.battery_percent)+' %':volts.toFixed(2)+' V';
   $('ups-gauge-min').textContent=hasPercent?'0 % usable':'10.8 V';
-  $('ups-gauge-max').textContent=hasPercent?'100 % usable':'12.6 V';
-  $('ups-gauge-note').textContent=hasPercent?'Estimated usable energy to shutdown; based on one observed discharge.':'Voltage-based estimate; full-charge reference needed for percentage.';
+  $('ups-gauge-max').textContent=hasPercent?'100 % usable':'12.36 V';
+  $('ups-gauge-note').textContent=hasPercent?'Estimated usable energy to shutdown; based on one observed discharge.':'Voltage estimate; 12.36 V is the observed full reference. Energy percentage needs a full-charge reference.';
   track.setAttribute('aria-valuemin',hasPercent?'0':'10.8');
-  track.setAttribute('aria-valuemax',hasPercent?'100':'12.6');
+  track.setAttribute('aria-valuemax',hasPercent?'100':'12.36');
   $('ups-gauge-fill').style.width=(level*100)+'%';
   $('ups-gauge-fill').classList.toggle('ups-low',volts<=11.1||['low','critical'].includes(u.battery_alert));
-  track.setAttribute('aria-valuenow',String(hasPercent?Math.max(0,Math.min(100,u.battery_percent)):Math.max(10.8,Math.min(12.6,volts))));
+  track.setAttribute('aria-valuenow',String(hasPercent?Math.max(0,Math.min(100,u.battery_percent)):Math.max(10.8,Math.min(12.36,volts))));
   track.setAttribute('aria-valuetext',hasPercent?'Approximately '+Math.round(u.battery_percent)+' percent usable energy remaining':volts.toFixed(2)+' volts, voltage-based estimate');
  }else{
   $('ups-gauge-voltage').textContent='—';

@@ -53,3 +53,13 @@
 .set-catalog-entry{display:flex;align-items:center;gap:6px;min-width:0;margin-top:6px}.set-catalog-entry .set-card{flex:1;min-width:0}#set-list details .set-catalog-entry .set-card{margin-top:0}.set-catalog-entry>button+button{flex-shrink:0;font-size:12px;padding:7px 8px}
 
 .set-catalog-entry:has(.set-preview-icon) .set-card{width:auto}.set-catalog-entry .set-card strong{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.set-catalog-entry .set-preview-icon{width:32px;min-width:32px;padding:7px 0;text-align:center}
+
+/* Battery telemetry follows the System sidebar's section and definition rows. */
+.ups{margin-top:30px;padding-top:24px;border-top:1px solid var(--line);grid-column:1/-1;min-width:0}
+.ups dl{margin:0}
+.ups dd{text-align:right}
+.ups #ups-protection{overflow-wrap:anywhere}
+
+.ups-gauge-scale{display:flex;justify-content:space-between;margin-top:7px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.ups .ups-low{background:var(--danger)}
+@media(prefers-reduced-motion:reduce){.ups .fill{transition:none}}

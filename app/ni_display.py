@@ -4,6 +4,7 @@ Logical pixel 1 is dark, pixel 0 is light in these original-style layouts.
 from pathlib import Path
 import time
 import math
+from app.battery_hud import header_fit, mikro_frame
 from app.surface import PROCESSING
 
 from app.lcd_font import FONTS
@@ -24,9 +25,10 @@ def rect(p,x,y,w,h,color,fill=True):
 
 def label(p,x,y,value,color=0,center=False,tabular_digits=False,bold=False,max_width=None,font='regular7',preserve_case=False):
     value=display_text(str(value));value=value if preserve_case else value.upper();glyphs=FONTS['bold5' if bold else font]
+    x,max_width,hud_center=header_fit(x,y,128,max_width,64 if center else None)
     if max_width is not None:
         while value and width(value,tabular_digits,font,bold,preserve_case)>max_width:value=value[:-1]
-    if center:x=max(x,(128-width(value,tabular_digits,font,bold,preserve_case))//2)
+    if center:x=max(x,(2*hud_center-width(value,tabular_digits,font,bold,preserve_case))//2)
     digit_width=7 if font=='regular7' and not bold else max(len(glyphs[c][0]) for c in '0123456789')
     for c in value:
         rows=glyphs.get(c,glyphs[' ']);w=len(rows[0])
@@ -256,7 +258,11 @@ def system_body(p, app):
         rect(p,3,y+7,122,4 if compact else 6,0,False)
         if percent is not None:rect(p,5,y+(8 if compact else 9),round(118*max(0,min(100,percent))/100),2,0)
         if detail:label(p,3,y+(13 if compact else 15),detail,font='regular5',max_width=121)
-    if app.system_index==0:
+    if stats.get('ups') is not None and app.system_index==count-1:
+        from app.ups import status_lines
+        for i,line in enumerate(status_lines(stats['ups'])):
+            label(p,3,26+i*11,line,font='regular5',max_width=121)
+    elif app.system_index==0:
         from app.branding import paint_logo,VERSION
         paint_logo(p,128,4,27,120)
         label(p,2,52,VERSION,center=True,font='regular5')
@@ -280,6 +286,7 @@ def system_body(p, app):
         if not disks:label(p,3,29,'READING STORAGE',font='regular5')
 
 
+@mikro_frame
 def frame(app,envelope=None):
     from app.fokus import enabled,utility
     if app.page in ('CLIP ARRANGER','CLIP MENU'):

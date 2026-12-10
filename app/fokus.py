@@ -66,6 +66,8 @@ class Canvas:
     def text(self,x,y,value,limit=None,font='regular5',ink=None,center=None):
         value=display_text(str(value)).upper();glyphs=self.fonts[font]
         limit=self.w-x-2 if limit is None else limit
+        from app.battery_hud import header_fit
+        x,limit,center=header_fit(x,y,self.w,limit,center)
         digit=max(len(glyphs[c][0]) for c in '0123456789')
         def cell(c):return digit if c.isdigit() else len(glyphs.get(c,glyphs[' '])[0])
         def width(s):return max(0,sum(cell(c)+1 for c in s)-1)
@@ -101,7 +103,9 @@ class Canvas:
         self.fitted(3,16,title,edge-6-space,font='regular7')
         if detail:self.text(edge-space,17,detail,space-2)
         if self.pinned:
-            self.rect(self.w-7,16,5,3);self.rect(self.w-5,19,1,3)
+            from app.battery_hud import pin_offset
+            offset=pin_offset()
+            self.rect(self.w-7-offset,16,5,3);self.rect(self.w-5-offset,19,1,3)
 
     def field(self,label,value):
         label=str(label)

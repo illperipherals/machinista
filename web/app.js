@@ -27,9 +27,42 @@ function rootFolders(disabled){for(const b of document.querySelectorAll('.folder
 $('files').onchange=()=>upload(Array.from($('files').files));
 for(const type of ['dragenter','dragover'])$('dropzone').addEventListener(type,e=>{e.preventDefault();if(!$('files').disabled)$('dropzone').classList.add('drag')});
 for(const type of ['dragleave','drop'])$('dropzone').addEventListener(type,e=>{e.preventDefault();$('dropzone').classList.remove('drag');if(type==='drop')upload(Array.from(e.dataTransfer.files))});
+function renderUPS(u){
+ const panel=$('ups-status');panel.hidden=u==null;
+ const valid=!!u?.ok;
+ const gaugeValid=valid&&Number.isFinite(u.voltage_v);
+ $('ups-gauge').hidden=!gaugeValid;
+ const track=$('ups-gauge-track');
+ if(gaugeValid){
+  const volts=u.voltage_v,level=Math.max(0,Math.min(1,(volts-10.8)/1.8));
+  $('ups-gauge-voltage').textContent=volts.toFixed(2)+' V';
+  $('ups-gauge-fill').style.width=(level*100)+'%';
+  $('ups-gauge-fill').classList.toggle('ups-low',volts<=11.1||['low','critical'].includes(u.battery_alert));
+  track.setAttribute('aria-valuenow',String(Math.max(10.8,Math.min(12.6,volts))));
+  track.setAttribute('aria-valuetext',volts.toFixed(2)+' volts, voltage-based estimate');
+ }else{
+  $('ups-gauge-voltage').textContent='—';
+  $('ups-gauge-fill').style.width='0%';
+  track.removeAttribute('aria-valuenow');track.removeAttribute('aria-valuetext');
+ }
+
+ $('ups-reading').textContent=valid?({charging:'Charging',discharging:'Discharging',idle:'Idle'}[u.state]||'Unknown'):'Unavailable';
+ $('ups-energy').hidden=!valid;
+ for(const [id,key,places,unit] of [
+  ['ups-voltage','voltage_v',2,'V'],['ups-current','current_a',3,'A'],
+  ['ups-power','battery_power_w',2,'W'],['ups-out','session_discharged_wh',3,'Wh'],
+  ['ups-in','session_charged_wh',3,'Wh']
+ ])$(id).textContent=valid?u[key].toFixed(places)+' '+unit:'—';
+ const shutdown=u?.shutdown_state;
+ $('ups-shutdown').textContent=valid?({armed:'Enabled',blocked:'Blocked',requested:'Shutting down'}[shutdown]||'Disabled'):'—';
+ const warning=valid?({low:'Low battery',critical:'Critical battery'}[u.battery_alert]||''):'';
+ $('ups-warning').textContent=warning;$('ups-warning').hidden=!warning;
+ const detail=!valid?'Battery readings unavailable.':shutdown==='blocked'?'Stop recording or processing; check the power service.':shutdown==='requested'?'Saving and powering off.':'';
+ $('ups-protection').textContent=detail;$('ups-protection').hidden=!detail;
+}
 let systemBusy=false;
 function meter(label,percent,detail=''){const box=element('div',undefined,'meter'),head=element('div',undefined,'meter-head');head.append(element('span',label),element('span',percent==null?'—':percent.toFixed(0)+' %'));const track=element('div',undefined,'track'),fill=element('div',undefined,'fill');track.setAttribute('role','progressbar');track.setAttribute('aria-label',label);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');if(percent!=null)track.setAttribute('aria-valuenow',String(Math.round(percent)));fill.style.width=Math.max(0,Math.min(100,percent||0))+'%';track.append(fill);box.append(head,track);if(detail)box.append(element('small',detail));return box}
-async function system(){if(systemBusy||document.hidden)return;systemBusy=true;try{const s=await api('/api/system');$('host').textContent=s.hostname||'—';const detail=$('host-detail');detail.textContent=s.hardware_profile?.id!=='standard'?s.hardware_profile?.name||'':'';detail.hidden=!detail.textContent;$('resources').replaceChildren(meter('CPU / All cores',s.cpu));const cores=element('div',undefined,'cpu-cores');for(const c of s.cpu_cores||[])cores.append(meter('Core '+(c.id+1),c.percent));if(cores.children.length)$('resources').append(cores);$('resources').append(meter('RAM',s.ram?.percent,s.ram?bytes(s.ram.used)+' / '+bytes(s.ram.total):''));for(const disk of s.storage)$('resources').append(meter(disk.name,disk.percent,bytes(disk.used)+' / '+bytes(disk.total)));$('temperature').textContent=s.temperature==null?'—':s.temperature.toFixed(1)+' °C';const m=Math.floor((s.uptime||0)/60);$('uptime').textContent=Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h '+m%60+' min'}catch{const detail=$('host-detail');detail.textContent='System information unavailable';detail.hidden=false}finally{systemBusy=false}}
+async function system(){if(systemBusy||document.hidden)return;systemBusy=true;try{const s=await api('/api/system');renderUPS(s.ups);$('host').textContent=s.hostname||'—';const detail=$('host-detail');detail.textContent=s.hardware_profile?.id!=='standard'?s.hardware_profile?.name||'':'';detail.hidden=!detail.textContent;$('resources').replaceChildren(meter('CPU / All cores',s.cpu));const cores=element('div',undefined,'cpu-cores');for(const c of s.cpu_cores||[])cores.append(meter('Core '+(c.id+1),c.percent));if(cores.children.length)$('resources').append(cores);$('resources').append(meter('RAM',s.ram?.percent,s.ram?bytes(s.ram.used)+' / '+bytes(s.ram.total):''));for(const disk of s.storage)$('resources').append(meter(disk.name,disk.percent,bytes(disk.used)+' / '+bytes(disk.total)));$('temperature').textContent=s.temperature==null?'—':s.temperature.toFixed(1)+' °C';const m=Math.floor((s.uptime||0)/60);$('uptime').textContent=Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h '+m%60+' min'}catch{renderUPS({ok:false});const detail=$('host-detail');detail.textContent='System information unavailable';detail.hidden=false}finally{systemBusy=false}}
 (async()=>{try{const session=await api('/api/session');token=session.token;hardwareProfile=session.hardware_profile||hardwareProfile;for(const id of ['tab-lv2','tab-banks','sound-banks'])if(!hardwareProfile.lv2)$(id).hidden=true;for(const id of ['tab-synth','tab-oscillators'])if(!hardwareProfile.synth)$(id).hidden=true;for(const o of document.querySelectorAll('#auto-source option[value=LV2],#sound-type-filter option[value=LV2],#sound-type-filter option[value=SYNTH]'))if(!hardwareProfile.lv2)o.remove();if(!hardwareProfile.lv2)$('auto-source').value='EXTERNAL';if(!hardwareProfile.lv2){document.querySelector('header .badge').textContent='LIBRARY / SOUNDS / PROJECTS / SYSTEM';document.querySelector('#sounds-panel > p.muted').textContent='Sampler instruments with keyboard zones and internal effects.';$('sound-capture').textContent='Save current Sound';document.querySelector('#autosampler-form > p.muted').textContent='Connect MIDI OUT to the external instrument and its audio outputs to your interface. Stop transport and recording before starting.';}await refreshSources();await load();await system()}catch(error){message(error.message,true);$('connection').textContent='Unreachable';writable(false)}})();setInterval(system,5000);
 
 let networkBusy=false;

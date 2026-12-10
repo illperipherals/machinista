@@ -2,6 +2,7 @@
 from pathlib import Path
 from app.controller_settings import on_controller,DEVICE_PAGES
 import math
+from app.battery_hud import header_fit
 import time
 from app.mk2_font import FONTS
 from app.lcd_text import display_text
@@ -22,6 +23,7 @@ def rect(p,x,y,w,h,color=1,fill=True):
 
 
 def text(p,x,y,value,color=1,font='bold5',limit=250,center=None,preserve_case=False):
+    x,limit,center=header_fit(x,y,256,limit,center)
     glyphs=FONTS[font];value=display_text(str(value));value=value if preserve_case else value.upper()
     def width(v):return sum(len(glyphs.get(c,glyphs[' '])[0])+1 for c in v)-1
     while value and width(value)>limit:value=value[:-1]
@@ -81,8 +83,9 @@ def navigate_active(app):
 def snapshot(surface):
     from app.ui_context import nav_preview,visible_message,pinned
     a=surface.app;p=a.page
+    from app.battery_hud import snapshot as battery_snapshot
     fields=surface.fields();index,total=surface.page_state()
-    state=dict(controller=surface.source,display_invert=a.settings['controllers'][surface.source].get('invert',False),page=p,keys=surface.softkeys(),fields=tuple((f.label,f.value) if f else None for f in fields),
+    state=dict(battery_hud=battery_snapshot(a),controller=surface.source,display_invert=a.settings['controllers'][surface.source].get('invert',False),page=p,keys=surface.softkeys(),fields=tuple((f.label,f.value) if f else None for f in fields),
         group=a.group,pad=a.pad,scope=a.control_level,title=name(a),project=a.project['name'],
         position=a.pattern_position(),transport=a.transport_title(),tempo=a.project['tempo'],
         playing=a.playing,recording=a.recording,message=visible_message(a),page_index=index,page_total=total,
@@ -362,10 +365,13 @@ class Mk2Renderer:
     def __call__(self,state):
         from app.display_polarity import pixels
         from app.text_marquee import bitmap_names
-        frames=self.draw(state)
+        from app.battery_hud import reserve,mono
+        with reserve(state.get('battery_hud')):
+            frames=self.draw(state)
         if not self.boot.active():
             frames=bitmap_names(self.marquee,state,frames)
             self.needs_refresh=self.needs_refresh or self.marquee.active
+            frames=tuple(mono(frame,state.get('battery_hud'),256) for frame in frames)
         return tuple(pixels(frame,state.get('display_invert',False)) for frame in frames)
 
     def draw(self,state):
@@ -563,7 +569,11 @@ class Mk2Renderer:
                 rect(target,4,y+7,246,5,1,False)
                 if value is not None:rect(target,5,y+8,round(244*max(0,min(100,value))/100),3)
                 if detail:text(target,4,y+14,detail,limit=245)
-            if state['page_index']==0:
+            if stats.get('ups') is not None and state['page_index']==state['page_total']-1:
+                from app.ups import status_lines
+                for i,line in enumerate(status_lines(stats['ups'])):
+                    text(q,4,21+i*13,line,limit=245)
+            elif state['page_index']==0:
                 from app.branding import paint_logo,VERSION
                 rect(p,2,16,252,46,0);paint_logo(p,256,10,17,236)
                 text(p,4,54,VERSION,limit=247,center=128)

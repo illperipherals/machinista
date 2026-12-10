@@ -100,6 +100,16 @@ def system_dashboard(p,q,state):
         c.rect(5,bar_y,244,bar_height,c.ink,False)
         if value is not None:c.rect(7,bar_y+2,round(240*max(0,min(100,value))/100),bar_height-4)
         if detail:c.fitted(5,bar_y+8,detail,244,font='regular5')
+    if stats.get('ups') is not None and state['page_index']==state['page_total']-1:
+        from app.ups import status_lines
+        q.rect(2,1,252,11,q.bg);q.text(4,3,'MACHINISTA / BATTERY',212,font='regular7')
+        for i,line in enumerate(status_lines(stats['ups'])):
+            p.fitted(5,20+i*13,line,244,font='regular7')
+        u=stats['ups']
+        if u.get('ok'):
+            q.fitted(5,23,f"OUT {u['session_discharged_wh']:.3f} Wh",244)
+            q.fitted(5,38,f"IN  {u['session_charged_wh']:.3f} Wh",244)
+        return
     if state['page_index']==0:
         from app.branding import paint_logo,VERSION
         paint_logo(p.p,256,10,17,236)

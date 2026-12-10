@@ -1,0 +1,79 @@
+{
+  "renderer": "app.mk3_display.Mk3Renderer",
+  "hardware_capture": false,
+  "illustrative_data": true,
+  "states": [
+    {
+      "file": "mk3-battery-normal.png",
+      "label": "Normal / playing",
+      "detail": "Coarse voltage estimate; transport stays on the left."
+    },
+    {
+      "file": "mk3-battery-charging.png",
+      "label": "Charging",
+      "detail": "Plus sign in the battery icon."
+    },
+    {
+      "file": "mk3-battery-low.png",
+      "label": "Low battery / entry notice",
+      "detail": "Five-second title notice; editing controls remain visible."
+    },
+    {
+      "file": "mk3-battery-low-settled.png",
+      "label": "Low battery / notice cleared",
+      "detail": "Warning icon remains after the title notice clears."
+    },
+    {
+      "file": "mk3-battery-critical.png",
+      "label": "Critical battery",
+      "detail": "Persistent title warning."
+    },
+    {
+      "file": "mk3-battery-blocked.png",
+      "label": "Shutdown blocked",
+      "detail": "Persistent blocker notice; no claim that shutdown succeeded."
+    },
+    {
+      "file": "mk3-battery-shutting-down.png",
+      "label": "Shutdown requested",
+      "detail": "Save-and-shutdown request has been accepted."
+    },
+    {
+      "file": "mk3-battery-unavailable.png",
+      "label": "Telemetry unavailable",
+      "detail": "Question mark replaces the estimated fill."
+    }
+  ],
+  "layouts": [
+    {
+      "file": "mk3-layout-pad.png",
+      "label": "Sound controls",
+      "detail": "Same normal battery status across working screens."
+    },
+    {
+      "file": "mk3-layout-sampling.png",
+      "label": "Sampling",
+      "detail": "Same normal battery status across working screens."
+    },
+    {
+      "file": "mk3-layout-browser.png",
+      "label": "Browser",
+      "detail": "Same normal battery status across working screens."
+    },
+    {
+      "file": "mk3-layout-events.png",
+      "label": "Pattern editor",
+      "detail": "Same normal battery status across working screens."
+    },
+    {
+      "file": "mk3-layout-arranger.png",
+      "label": "Clip arranger",
+      "detail": "Same normal battery status across working screens."
+    },
+    {
+      "file": "mk3-layout-system.png",
+      "label": "System",
+      "detail": "Same normal battery status across working screens."
+    }
+  ]
+}

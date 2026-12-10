@@ -1,5 +1,11 @@
 # Machinista
 
+> **Development fork — optional battery/UPS integration.** See
+> [fork notes](FORK_NOTES.md) for the Waveshare 3S monitor, WebUI battery panel,
+> controller HUD, screenshots, and current validation limits. These additions
+> are not included in upstream release images linked below. Low-battery
+> shutdown testing on hardware is still in progress.
+
 ![Machinista logo](assets/branding/machinista-github.svg)
 
 [![Source and workflow checks](https://github.com/photogeen/machinista/actions/workflows/ci.yml/badge.svg?branch=beta)](https://github.com/photogeen/machinista/actions/workflows/ci.yml)

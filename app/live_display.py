@@ -1,5 +1,6 @@
 """Compact Mixer/Pattern/Scene/VIEW snapshots for the LCD worker."""
 import math
+from app.battery_hud import state_with_battery, mikro_state_frame
 from app.ni_display import rect,label,tiny_label,softkey_label,dotted_rect,finish_frame
 from app.runtime_audio import meter_height
 from app.control_display import PARAMETER_PAGES
@@ -7,6 +8,7 @@ from app.control_display import PARAMETER_PAGES
 ASYNC_PAGES=('CLIP ARRANGER','STEP','PATTERN GRID','MIXER','PATTERN','SCENE','VIEW NAV')+PARAMETER_PAGES
 
 
+@state_with_battery
 def live_state(app):
     from app.ui_context import pinned,visible_message
     if app.page=='CLIP ARRANGER':
@@ -59,6 +61,7 @@ def live_state(app):
     return state
 
 
+@mikro_state_frame
 def live_frame(state):
     if state.get('kind')=='CLIP ARRANGER':
         from app.arranger_display import mono

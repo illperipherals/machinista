@@ -398,9 +398,9 @@ class Mk3Renderer:
             # title row and the page counter sits at the far right.
             title_y=59 if c.compact_header else 33
             c.rect(10,title_y,4,25,accent)
-            c.text(21,title_y+2,title,17,True,width=222 if side==0 else 367)
+            c.text(21,title_y+2,title,17,True,width=222 if side==0 else 330 if s.get('battery_hud') is not None else 367)
             if side==1 and s.get('page_total',1)>1:
-                c.text(444,title_y+5,f'{s.get("page_index",0)+1}/{s["page_total"]}',11,color=MUTED,width=48,center=True)
+                c.text(404 if s.get('battery_hud') is not None else 444,title_y+5,f'{s.get("page_index",0)+1}/{s["page_total"]}',11,color=MUTED,width=48,center=True)
             c.line((10,216,470,216),LINE)
             for i,f in enumerate(s.get('fields',())[side*4:side*4+4]):
                 if f:
@@ -537,6 +537,10 @@ class Mk3Renderer:
             p.rect(20,183,440,12,PANEL);p.rect(20,183,round(440*depth/100),12,ACCENT)
         elif 'system' in s:
             stats=s['system']
+            if stats.get('ups') is not None:
+                from app.ups import status_lines
+                for i,line in enumerate(status_lines(stats['ups'])):
+                    p.text(15,205+i*18,line,12,color=MUTED,width=440)
             rows=[('CPU / ALL CORES',stats.get('cpu')),('RAM',(stats.get('ram') or {}).get('percent'))]
             for i,(caption,value) in enumerate(rows):
                 y=84+i*60;p.text(15,y,caption,14,color=MUTED);p.text(365,y,'—' if value is None else f'{value:.0f}%',18,True)
@@ -747,7 +751,8 @@ class Mk3Renderer:
         from app.text_marquee import color_names
         images=color_names(self.marquee,state,self.playback_overlay(self.cached_images,state))
         self.needs_refresh=self.waveforms.future is not None or self.cached_wave_revision!=self.waveforms.revision or self.marquee.active
-        return self.chain_animation(images,state)
+        from app.battery_hud import color
+        return color(self.chain_animation(images,state),state.get('battery_hud'))
 
     def __call__(self,state):
         from app.mk3_graphics import rgb565

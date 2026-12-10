@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""UPS telemetry, low-battery warnings, and opt-in brokered graceful shutdown."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.ups import EnergyTracker, INA219, BatteryPolicy, ShutdownControl
+
+
+def publish(value, path):
+    line = json.dumps(value, allow_nan=False)
+    if path:
+        temporary = path.with_suffix('.tmp')
+        temporary.write_text(line + '\n')
+        os.replace(temporary, path)
+    print(line, flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--bus', type=int, default=1)
+    parser.add_argument('--address', type=lambda v: int(v, 0), default=0x41)
+    parser.add_argument('--status-file', type=Path)
+    parser.add_argument('--once', action='store_true')
+    parser.add_argument('--shutdown', action='store_true',
+                        default=os.environ.get('MACHINISTA_UPS_SHUTDOWN') == '1',
+                        help='Enable graceful shutdown through the Machinista power broker')
+    parser.add_argument('--warning-voltage', type=float, default=11.1)
+    parser.add_argument('--shutdown-voltage', type=float, default=10.8)
+    parser.add_argument('--recovery-voltage', type=float, default=11.4)
+    args = parser.parse_args()
+    try:
+        policy = BatteryPolicy(args.warning_voltage, args.shutdown_voltage, args.recovery_voltage)
+    except ValueError as error:
+        parser.error(str(error))
+    shutdown = ShutdownControl(enabled=args.shutdown and not args.once)
+    import smbus
+    tracker = EnergyTracker()
+    bus = sensor = None
+    try:
+        while True:
+            failed = False
+            try:
+                if sensor is None:
+                    bus = smbus.SMBus(args.bus)
+                    sensor = INA219(bus, args.address)
+                    time.sleep(0.2)
+                sample = sensor.sample()
+                now = time.monotonic()
+                protection = policy.update(now, sample['voltage_v'])
+                value = dict(ok=True, updated=time.time(), **sample,
+                             **tracker.update(now, sample['battery_power_w']), **protection,
+                             shutdown_state=shutdown.update(now, protection['shutdown_due']))
+            except (OSError, ValueError) as error:
+                failed = True
+                tracker.gap()
+                policy.gap()
+                value = dict(ok=False, updated=time.time(), state='unknown', error=str(error),
+                             battery_alert='unknown', shutdown_state=shutdown.update(time.monotonic(), False))
+                if bus is not None:
+                    bus.close()
+                bus = sensor = None
+            publish(value, args.status_file)
+            if args.once:
+                return int(failed)
+            time.sleep(2)
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        if bus is not None:
+            bus.close()
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

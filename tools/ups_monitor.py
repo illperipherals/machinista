@@ -9,7 +9,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.ups import EnergyTracker, INA219, BatteryPolicy, ShutdownControl
+from app.ups import EnergyTracker, INA219, BatteryPolicy, ShutdownControl, CurrentState
 
 
 def publish(value, path):
@@ -55,6 +55,7 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     shutdown = ShutdownControl(enabled=args.shutdown and not args.once)
+    current_state = CurrentState()
     import smbus
     reference = args.status_file.with_name('full-reference') if args.status_file and not args.once else None
     bus = sensor = None
@@ -70,6 +71,8 @@ def main():
                 if consume_full_reference(reference, time.time()):
                     tracker.mark_full()
                 now = time.monotonic()
+                if not args.once:
+                    sample['state'] = current_state.update(now, sample['current_a'])
                 protection = policy.update(now, sample['voltage_v'])
                 value = dict(ok=True, updated=time.time(), **sample,
                              **tracker.update(now, sample['battery_power_w']), **protection,
@@ -77,6 +80,7 @@ def main():
             except (OSError, ValueError) as error:
                 failed = True
                 tracker.gap()
+                current_state.gap()
                 policy.gap()
                 value = dict(ok=False, updated=time.time(), state='unknown', error=str(error),
                              battery_alert='unknown', shutdown_state=shutdown.update(time.monotonic(), False))

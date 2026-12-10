@@ -263,3 +263,37 @@ class CapacityTests(unittest.TestCase):
             value['battery_percent'] = 90
             path.write_text(json.dumps(value))
             self.assertFalse(read_status(path,101)['ok'])
+
+
+class CurrentStateTests(unittest.TestCase):
+    def test_near_zero_noise_stays_idle(self):
+        from app.ups import CurrentState
+        state = CurrentState()
+        for now in range(0, 120, 2):
+            self.assertEqual(state.update(now, (.045, -.04, .01)[now // 2 % 3]), 'idle')
+
+    def test_hysteresis_dwell_unplug_and_gap(self):
+        from app.ups import CurrentState
+        state = CurrentState()
+        for now in range(0, 20, 2):
+            result = state.update(now, .08)
+        self.assertEqual(result, 'charging')
+        for now in range(20, 40, 2):
+            self.assertEqual(state.update(now, .035), 'charging')
+        for now in range(40, 62, 2):
+            result = state.update(now, 0)
+        self.assertEqual(result, 'idle')
+        self.assertEqual(state.update(62, -.45), 'idle')
+        self.assertEqual(state.update(64, -.45), 'idle')
+        self.assertEqual(state.update(66, -.45), 'discharging')
+        self.assertEqual(state.update(90, .01), 'idle')
+
+    def test_brief_spike_does_not_change_state(self):
+        from app.ups import CurrentState
+        state = CurrentState()
+        for now in range(0, 20, 2):
+            state.update(now, 0)
+        self.assertEqual(state.update(20, -.5), 'idle')
+        self.assertEqual(state.update(22, .5), 'idle')
+        state.gap()
+        self.assertEqual(state.update(24, 0), 'idle')

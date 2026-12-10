@@ -4,6 +4,43 @@ from collections import deque
 from statistics import median
 
 
+class CurrentState:
+    """Stable UI state; raw current and energy integration remain independent."""
+    def __init__(self):
+        self.gap()
+
+    def gap(self):
+        self.samples = deque(maxlen=5)
+        self.last = self.since = self.pending = None
+        self.state = 'idle'
+
+    def update(self, now, amps):
+        if not math.isfinite(now) or not math.isfinite(amps):
+            self.gap()
+            raise ValueError('Invalid current-state reading')
+        if self.last is not None and not 0 < now - self.last <= 10:
+            self.gap()
+        self.last = now
+        self.samples.append(amps)
+        filtered = median(self.samples)
+        if len(self.samples) < 5:
+            return self.state
+        target = ('charging' if filtered >= .06 else
+                  'discharging' if filtered <= -.06 else
+                  self.state if ((self.state == 'charging' and filtered > .02) or
+                                 (self.state == 'discharging' and filtered < -.02)) else 'idle')
+        if target == self.state:
+            self.pending = self.since = None
+        else:
+            if target != self.pending:
+                self.pending, self.since = target, now
+            # A sustained battery-only load should be visible promptly.
+            if filtered <= -.15 or now - self.since >= 10:
+                self.state = target
+                self.pending = self.since = None
+        return self.state
+
+
 class BatteryPolicy:
     """Conservative starting thresholds; monotonic timers never bridge data gaps."""
     def __init__(self, warning_v=11.1, shutdown_v=10.8, recovery_v=11.4,

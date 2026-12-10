@@ -208,3 +208,20 @@ app/battery_hud.py, web/app.js and web/index.html. Restarting the UPS monitor re
 session counters and invalidates the old reference; keep discharge logs before
 doing so. Restart machinista.service and machinista-web.service after saving the
 project, then refresh the browser. Reference only after the next charge.
+
+## Stable charging indicator
+
+The continuous monitor filters current with a five-reading median (samples about
+2 seconds apart). Entering charging or discharging requires at least +60 mA or
+−60 mA respectively; an established state is retained until current falls back
+inside +20 mA or −20 mA respectively. Small state changes must persist for
+10 seconds. A filtered discharge of at least 150 mA bypasses that extra dwell,
+so unplugging becomes visible after the median responds. Startup and recovery
+from a sensor error or gap over 10 seconds begin at idle while samples collect.
+Raw current, signed power, energy integration and voltage protection are unchanged.
+`--once` reports the instantaneous state because it cannot establish a history.
+Idle still does not establish full charge or external-power presence.
+
+Install updated `app/ups.py` and `tools/ups_monitor.py`, then restart
+`machinista-ups.service`. This resets session counters and invalidates any
+full-charge reference. No application restart is needed for this change.

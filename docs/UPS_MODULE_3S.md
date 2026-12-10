@@ -215,8 +215,12 @@ The continuous monitor filters current with a five-reading median (samples about
 2 seconds apart). Entering charging or discharging requires at least +60 mA or
 −60 mA respectively; an established state is retained until current falls back
 inside +20 mA or −20 mA respectively. Small state changes must persist for
-10 seconds. A filtered discharge of at least 150 mA bypasses that extra dwell,
-so unplugging becomes visible after the median responds. Startup and recovery
+10 seconds. Clear changes bypass the median/dwell after two consecutive raw
+readings: at least +60 mA enters charging, at most −150 mA enters discharging,
+and at least −20 mA leaves discharging for idle when charging is not established.
+This gives roughly 2–4 second monitor response to unplugging or restoring power,
+including restoring power to an already charged pack. UI refresh adds its own
+delay. Current alone does not prove charger presence. Startup and recovery
 from a sensor error or gap over 10 seconds begin at idle while samples collect.
 Raw current, signed power, energy integration and voltage protection are unchanged.
 `--once` reports the instantaneous state because it cannot establish a history.

@@ -284,7 +284,7 @@ class CurrentStateTests(unittest.TestCase):
             result = state.update(now, 0)
         self.assertEqual(result, 'idle')
         self.assertEqual(state.update(62, -.45), 'idle')
-        self.assertEqual(state.update(64, -.45), 'idle')
+        self.assertEqual(state.update(64, -.45), 'discharging')
         self.assertEqual(state.update(66, -.45), 'discharging')
         self.assertEqual(state.update(90, .01), 'idle')
 
@@ -297,3 +297,16 @@ class CurrentStateTests(unittest.TestCase):
         self.assertEqual(state.update(22, .5), 'idle')
         state.gap()
         self.assertEqual(state.update(24, 0), 'idle')
+
+
+    def test_quick_plug_and_unplug_even_when_pack_is_full(self):
+        from app.ups import CurrentState
+        state = CurrentState()
+        self.assertEqual(state.update(0, -.45), 'idle')
+        self.assertEqual(state.update(2, -.45), 'discharging')
+        self.assertEqual(state.update(4, .01), 'discharging')
+        self.assertEqual(state.update(6, .01), 'idle')
+        self.assertEqual(state.update(8, .08), 'idle')
+        self.assertEqual(state.update(10, .08), 'charging')
+        self.assertEqual(state.update(12, -.45), 'charging')
+        self.assertEqual(state.update(14, -.45), 'discharging')

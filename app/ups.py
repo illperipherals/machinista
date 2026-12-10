@@ -12,6 +12,8 @@ class CurrentState:
     def gap(self):
         self.samples = deque(maxlen=5)
         self.last = self.since = self.pending = None
+        self.fast_target = None
+        self.fast_count = 0
         self.state = 'idle'
 
     def update(self, now, amps):
@@ -22,6 +24,17 @@ class CurrentState:
             self.gap()
         self.last = now
         self.samples.append(amps)
+        fast = ('charging' if amps >= .06 else
+                'discharging' if amps <= -.15 else
+                'idle' if self.state == 'discharging' and amps >= -.02 else None)
+        self.fast_count = self.fast_count + 1 if fast == self.fast_target else 1
+        self.fast_target = fast
+        if fast is not None and fast != self.state and self.fast_count >= 2:
+            self.state = fast
+            self.pending = self.since = None
+            self.samples.clear()
+            self.samples.append(amps)
+            return self.state
         filtered = median(self.samples)
         if len(self.samples) < 5:
             return self.state
@@ -34,8 +47,7 @@ class CurrentState:
         else:
             if target != self.pending:
                 self.pending, self.since = target, now
-            # A sustained battery-only load should be visible promptly.
-            if filtered <= -.15 or now - self.since >= 10:
+            if now - self.since >= 10:
                 self.state = target
                 self.pending = self.since = None
         return self.state

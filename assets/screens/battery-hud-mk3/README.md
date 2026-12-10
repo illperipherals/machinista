@@ -12,7 +12,8 @@ Regenerate from the repository root:
 python3 -m tools.capture_battery_hud_mk3
 ```
 
-Battery fill is a coarse voltage estimate over 10.8–12.6 V; no calibrated
+These fixtures show the unreferenced voltage fallback, rather than the newer
+energy-referenced percentage. Battery fill is a coarse voltage estimate over 10.8–12.6 V; no calibrated
 state-of-charge percentage is implied. Warning/blocked scenarios are simulated.
 No third-party audio, personal projects, telemetry logs or credentials are used.
 The generated demonstration WAV is temporary and is not included in the output.

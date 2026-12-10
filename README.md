@@ -3,8 +3,10 @@
 > **Development fork — optional battery/UPS integration.** See
 > [fork notes](FORK_NOTES.md) for the Waveshare 3S monitor, WebUI battery panel,
 > controller HUD, screenshots, and current validation limits. These additions
-> are not included in upstream release images linked below. Low-battery
-> shutdown testing on hardware is still in progress.
+> are not included in upstream release images linked below. A hardware discharge
+> test reached the shutdown-request threshold; clean-stop and recovery checks
+> remain pending. See the [test report](docs/UPS_VALIDATION.md) for the provisional
+> 18.2 Wh usable-energy estimate and its limits.
 
 ![Machinista logo](assets/branding/machinista-github.svg)
 

@@ -123,7 +123,11 @@ Maschine MK3 is the selected controller for physical HUD evaluation.
 | Controller HUD | Implemented; software-rendered previews checked; physical HUD check pending |
 | Other controller models | Shared rendering support and software checks; physical checks pending |
 | Low-battery shutdown on the Pi | Critical threshold and accepted request observed; SSH disconnected; clean-stop/project-recovery check pending |
-| Usable capacity and runtime estimate | Provisional 18.2 Wh usable budget from one apparently near-full run; repeatability pending |
+| Usable-energy percentage | Provisional 18.2 Wh usable budget from one apparently near-full run; repeatability pending |
+
+The [discharge-test report](docs/UPS_VALIDATION.md) records the measured interval,
+warning lead time, shutdown evidence, and remaining checks. Percentage requires
+an explicit full-charge reference; no remaining-runtime estimate is implemented.
 
 Automated checks cover signed readings, overflow/reset handling, session-energy
 integration, fresh/stale status, warning timing, recovery, blocked/retried
@@ -194,7 +198,8 @@ Before opening a substantial upstream PR:
 1. Discuss the proposed scope and status interface with the maintainer, including
    whether a generic UPS-provider boundary would be preferred.
 2. Keep the development branch focused and review its changes against `beta`.
-3. Complete and document physical MK3 display and low-battery shutdown checks.
+3. Complete physical MK3 display checks, verify clean shutdown and project
+   recovery on the next boot, and repeat the discharge measurement.
 4. Finish the dependency and source-notice review. The monitor's register settings
    reference Waveshare's published 3S V2 demo; identify that reference and verify
    applicable notices alongside the `python3-smbus` dependency.

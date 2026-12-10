@@ -54,7 +54,7 @@ sudo install -m 644 deploy/machinista-ups.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now machinista-ups.service
 cat /run/machinista-ups/status.json
-journalctl -u machinista-ups.service -n 20 --no-pager
+sudo journalctl -u machinista-ups.service -n 20 --no-pager
 ```
 
 The service writes its status file atomically every two seconds. Consumers must
@@ -140,8 +140,9 @@ text fits into slightly narrower cells. Mikro shows one icon; MK1/MK2 show one
 on each LCD; MK3/Maschine+ show one on the right LCD. Startup splashes are left
 unchanged. No UPS detected means the original layouts are retained.
 
-The four-step fill is a coarse voltage estimate over 10.8–12.6 V, not calibrated
-remaining capacity. A plus sign indicates measured charging current; a question
+The four-step fill uses estimated usable-energy percentage when a valid full
+reference exists. Otherwise it falls back to a coarse voltage estimate over
+10.8–12.6 V. Neither is a calibrated state-of-charge measurement. A plus sign indicates measured charging current; a question
 mark indicates unavailable telemetry. Low/critical states show an exclamation
 mark (and a warning color on color LCDs). LOW BATTERY briefly replaces the title
 for five seconds on entry; CRITICAL BATTERY, SHUTDOWN BLOCKED and SHUTTING DOWN
@@ -166,7 +167,8 @@ baseline to the 10.8 V shutdown request, with about 3 h 19 min of playback. The
 starting charge was apparently near full but was not independently verified.
 Use 18.2 Wh as a provisional usable budget for this particular pack and shutdown
 threshold, not its absolute electrochemical capacity or a guarantee for other packs.
-The --usable-wh option changes that budget (default 18.2 Wh).
+The `--usable-wh` option changes that budget (default 18.2 Wh). See the
+[discharge-test report](UPS_VALIDATION.md) for measurements and evidence limits.
 
 After the pack has been charged to the operator's chosen full reference, run on
 the Pi while the background monitor is already running:

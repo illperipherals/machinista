@@ -11,7 +11,7 @@
     {
       "file": "mk3-battery-charging.png",
       "label": "Charging",
-      "detail": "Plus sign in the battery icon."
+      "detail": "Lightning bolt in the battery icon."
     },
     {
       "file": "mk3-battery-low.png",

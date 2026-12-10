@@ -120,7 +120,7 @@ Maschine MK3 is the selected controller for physical HUD evaluation.
 | Signed current direction | Verified with charger connected and disconnected |
 | Playback on battery | Observed on the physical setup |
 | Background service and WebUI telemetry | Running and checked on the Pi |
-| Controller HUD | Implemented; software-rendered previews checked; physical HUD check pending |
+| Controller HUD | Operator confirmed the HUD looks good on the physical MK3; individual warning states still need hardware checks |
 | Other controller models | Shared rendering support and software checks; physical checks pending |
 | Low-battery shutdown on the Pi | Critical threshold and accepted request observed; SSH disconnected; clean-stop/project-recovery check pending |
 | Usable-energy percentage | Provisional 18.2 Wh usable budget from one apparently near-full run; repeatability pending |

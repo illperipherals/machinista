@@ -82,7 +82,8 @@ exhausted, not that the cells contain no energy.
 1. On the next boot, check available prior-boot logs for the UPS, power broker
    and application; verify saved-project and playback recovery. If journaling
    was not persistent, report that evidence as unavailable.
-2. Check the MK3 HUD on the physical controller. Existing screenshots are
+2. Check individual warning states on the physical MK3. The operator confirmed
+   the HUD looks good on the controller; existing screenshots remain
    software-rendered previews with simulated telemetry.
 3. Repeat the run from a documented full-charge reference with continuous
    logging from before unplugging. Keep the same workload and thresholds for

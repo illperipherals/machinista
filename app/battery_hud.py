@@ -143,9 +143,13 @@ def color(images, value):
     draw.rectangle((439, 39, 468, 52), outline=ink, width=2)
     draw.rectangle((469, 43, 472, 48), fill=ink)
     level = value.get('level')
-    mark = '?' if level is None else '!' if warning else '+' if value.get('state') == 'charging' else ''
+    mark = '?' if level is None else '!' if warning else ''
     if mark:
         draw.text((449, 37), mark, font=font(12, True), fill=ink)
+    elif value.get('state') == 'charging':
+        # Pixel-aligned bolt stays legible without relying on a font glyph.
+        draw.polygon(((454, 41), (449, 46), (453, 46),
+                      (451, 50), (459, 44), (455, 44), (457, 41)), fill=ink)
     elif level:
         draw.rectangle((443, 43, 442 + min(22, level * 6), 48), fill=ink)
     if value.get('notice'):

@@ -90,7 +90,7 @@ def main():
     out=parser.parse_args().out;out.mkdir(parents=True,exist_ok=True)
     states = [
         ('normal','Normal / playing','Coarse voltage estimate; transport stays on the left.',battery()),
-        ('charging','Charging','Plus sign in the battery icon.',battery(12.32,.08)),
+        ('charging','Charging','Lightning bolt in the battery icon.',battery(12.32,.08)),
         ('low','Low battery / entry notice','Five-second title notice; editing controls remain visible.',battery(11.05,-.48,'low','LOW BATTERY')),
         ('low-settled','Low battery / notice cleared','Warning icon remains after the title notice clears.',battery(11.05,-.48,'low')),
         ('critical','Critical battery','Persistent title warning.',battery(10.78,-.52,'critical','CRITICAL BATTERY')),
@@ -130,7 +130,8 @@ Regenerate from the repository root:
 python3 -m tools.capture_battery_hud_mk3
 ```
 
-Battery fill is a coarse voltage estimate over 10.8–12.6 V; no calibrated
+These fixtures show the unreferenced voltage fallback, rather than the newer
+energy-referenced percentage. Battery fill is a coarse voltage estimate over 10.8–12.6 V; no calibrated
 state-of-charge percentage is implied. Warning/blocked scenarios are simulated.
 No third-party audio, personal projects, telemetry logs or credentials are used.
 The generated demonstration WAV is temporary and is not included in the output.

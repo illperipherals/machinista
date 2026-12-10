@@ -142,7 +142,8 @@ unchanged. No UPS detected means the original layouts are retained.
 
 The four-step fill uses estimated usable-energy percentage when a valid full
 reference exists. Otherwise it falls back to a coarse voltage estimate over
-10.8–12.6 V. Neither is a calibrated state-of-charge measurement. A plus sign indicates measured charging current; a question
+10.8–12.6 V. Neither is a calibrated state-of-charge measurement. A lightning bolt on MK3/Maschine+ (a plus sign on monochrome displays)
+indicates measured charging current; a question
 mark indicates unavailable telemetry. Low/critical states show an exclamation
 mark (and a warning color on color LCDs). LOW BATTERY briefly replaces the title
 for five seconds on entry; CRITICAL BATTERY, SHUTDOWN BLOCKED and SHUTTING DOWN

@@ -43,7 +43,11 @@ def snapshot(app):
     volts = value.get('voltage_v')
     level = None
     if good and isinstance(volts, (float, int)) and math.isfinite(volts):
-        level = max(0, min(4, round((volts - 10.8) / 1.8 * 4)))
+        percent = value.get('battery_percent')
+        if type(percent) in (int, float) and math.isfinite(percent) and 0 <= percent <= 100:
+            level = max(0, min(4, round(percent / 25)))
+        else:
+            level = max(0, min(4, round((volts - 10.8) / 1.8 * 4)))
     return dict(level=level, state=value.get('state') if good else 'unknown',
                 alert=value.get('battery_alert', 'normal') if good else 'unknown',
                 notice=value.get('hud_notice', ''))

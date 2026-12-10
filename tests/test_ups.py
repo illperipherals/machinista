@@ -201,3 +201,65 @@ class ProtectionTest(unittest.TestCase):
         self.assertEqual(control.update(0, True), 'blocked')
         self.assertEqual(control.update(2, False), 'armed')
         self.assertEqual(control.update(16, True), 'blocked')
+
+
+class CapacityTests(unittest.TestCase):
+    def test_no_reference_no_percentage_and_half_measured_budget(self):
+        tracker = EnergyTracker()
+        self.assertIsNone(tracker.update(0, -5.5)['battery_percent'])
+        tracker.mark_full()
+        tracker.update(1, -5.5)
+        # 9.1 Wh = half of the provisional 18.2 Wh usable window.
+        for now in range(3, 5959, 2):
+            result = tracker.update(now, -5.5)
+        self.assertAlmostEqual(result['battery_percent'], 50, delta=.02)
+        self.assertEqual(result['percentage_source'], 'energy_estimate')
+        self.assertIsNone(EnergyTracker().update(6000, -5.5)['battery_percent'])
+
+    def test_charge_clamp_and_gaps_invalidate_reference(self):
+        tracker = EnergyTracker(usable_wh=1)
+        tracker.mark_full(); tracker.update(0, -360)
+        self.assertEqual(tracker.update(5, -360)['battery_percent'], 50)
+        tracker.update(6, 360)
+        self.assertEqual(tracker.update(16, 360)['battery_percent'], 100)
+        self.assertIsNone(tracker.update(30, -5)['battery_percent'])
+        tracker.mark_full();tracker.gap()
+        self.assertIsNone(tracker.update(32, -5)['battery_percent'])
+        with self.assertRaises(ValueError):
+            EnergyTracker(usable_wh=float('nan'))
+
+    def test_marker_freshness_and_one_time_consumption(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from tools.ups_monitor import consume_full_reference
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'full-reference'
+            path.touch();os.utime(path, (100,100))
+            self.assertTrue(consume_full_reference(path, 102))
+            self.assertFalse(consume_full_reference(path, 104))
+            path.touch();os.utime(path,(100,100))
+            self.assertFalse(consume_full_reference(path, 200))
+            path.write_text('not an empty marker')
+            self.assertFalse(consume_full_reference(path, 200))
+
+    def test_validated_percentage_and_hud_use_energy_over_voltage(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from app.ups import read_status
+        from app.battery_hud import snapshot
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'status.json'
+            value = dict(ok=True, updated=100, state='discharging', voltage_v=12,
+                         current_a=-.4, battery_power_w=-4.8, session_charged_wh=0,
+                         session_discharged_wh=1, usable_energy_wh=18.2, remaining_wh=4.55,
+                         battery_percent=25, percentage_source='energy_estimate')
+            path.write_text(json.dumps(value))
+            parsed = read_status(path, 101)
+            self.assertEqual(parsed['battery_percent'], 25)
+            self.assertEqual(snapshot(SimpleNamespace(system_stats=dict(ups=parsed)))['level'], 1)
+            value['battery_percent'] = 90
+            path.write_text(json.dumps(value))
+            self.assertFalse(read_status(path,101)['ok'])

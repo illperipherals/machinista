@@ -19,8 +19,7 @@ or total charger input power. Near-zero current cannot establish charger presenc
 The initial state deadband is +/-30 mA and is not a calibrated full-charge detector.
 
 Three series 2600 mAh cells give 2.6 Ah at 11.1 V nominal, or 28.86 Wh. This
-nominal energy is metadata, not measured usable energy. Charge percentage and
-remaining runtime deliberately remain null. Session energy resets when the
+nominal energy is metadata, not measured usable energy. Nominal energy alone does not establish charge percentage or runtime. Session energy resets when the
 monitor restarts and excludes communication gaps or intervals over ten seconds.
 Sequential I2C readings and trapezoidal integration provide approximate telemetry.
 
@@ -76,7 +75,7 @@ With the UI changes installed, the System resources reader consumes the status
 file in its existing background worker, without I2C access in renderers. Mikro
 and MK1/MK2 gain a final battery page. MK3/Maschine+ show battery readings below
 CPU/RAM. The WebUI System panel displays readings and session energy totals.
-No percentage or runtime estimate is displayed. An absent status file hides the
+An approximate percentage is displayed after an explicit full-charge reference; runtime remains unavailable. An absent status file hides the
 optional panel/page; stale (over ten seconds), corrupt, or failed status displays
 UPS unavailable without reusing numeric readings. Idle means within the current
 deadband, not charger disconnected or fully charged.
@@ -159,3 +158,50 @@ app/fokus.py, app/live_display.py, app/mk2_display.py and app/mk3_display.py.
 Save your project before restarting machinista.service. During a discharge test,
 wait until the test is complete before restarting or changing the workload.
 Renderer tests and generated previews do not establish physical device behavior.
+
+## Provisional energy-based percentage
+
+The first observed discharge delivered approximately 18.20 Wh from its recorded
+baseline to the 10.8 V shutdown request, with about 3 h 19 min of playback. The
+starting charge was apparently near full but was not independently verified.
+Use 18.2 Wh as a provisional usable budget for this particular pack and shutdown
+threshold, not its absolute electrochemical capacity or a guarantee for other packs.
+The --usable-wh option changes that budget (default 18.2 Wh).
+
+After the pack has been charged to the operator's chosen full reference, run on
+the Pi while the background monitor is already running:
+
+```sh
+sudo touch /run/machinista-ups/full-reference
+```
+
+The monitor consumes the fresh empty marker on its next successful reading and
+sets its remaining usable energy to 18.2 Wh. It then integrates signed battery
+power: discharge subtracts energy and charging adds it, bounded to 0–18.2 Wh.
+The displayed estimate is 100 × remaining Wh / 18.2 Wh. For example, 9.1 Wh
+remaining produces approximately 50%. This includes the monitoring interval
+rather than guessing charge level from instantaneous voltage.
+
+The WebUI shows ~N% and estimated usable Wh; controller System headings show
+~N%, and the HUD fill uses the energy estimate when available. Without a valid
+reference the percentage is unknown and the gauge/HUD retain their coarse voltage
+estimate. Low-voltage warnings and shutdown remain voltage-based and independent
+of the estimated percentage.
+
+The reference is deliberately not persisted: a monitor restart, invalid sensor
+reading or gap over ten seconds makes percentage unknown. Energy consumed or
+charged while unobserved cannot be reconstructed reliably. Set a new reference
+only after charging; do not mark a partially discharged pack full to restore a
+number. The command does not detect charging completion or alter battery hardware.
+
+Charging losses, sensor offset, the unverified initial full point, temperature,
+cell aging and workload can cause drift. Repeat discharge measurements should
+refine the budget. Zero percent means the estimated usable window to our software
+shutdown threshold is exhausted, not that the cells have no remaining energy.
+The estimate does not change or cancel the existing shutdown policy.
+
+To install this addition, update app/ups.py, tools/ups_monitor.py,
+app/battery_hud.py, web/app.js and web/index.html. Restarting the UPS monitor resets
+session counters and invalidates the old reference; keep discharge logs before
+doing so. Restart machinista.service and machinista-web.service after saving the
+project, then refresh the browser. Reference only after the next charge.

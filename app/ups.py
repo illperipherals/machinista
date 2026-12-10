@@ -145,15 +145,25 @@ class INA219:
 
 
 class EnergyTracker:
-    """Session totals only: no claim of remaining capacity from initial voltage."""
-    def __init__(self, nominal_wh=28.86):
+    """Session integration with an explicitly anchored, provisional usable budget."""
+    def __init__(self, nominal_wh=28.86, usable_wh=18.2):
         if not math.isfinite(nominal_wh) or nominal_wh <= 0:
             raise ValueError('Nominal energy must be positive and finite')
         self.nominal_wh = nominal_wh
+        if not math.isfinite(usable_wh) or usable_wh <= 0:
+            raise ValueError('Usable energy must be positive and finite')
+        self.usable_wh = usable_wh
+        self.remaining_wh = None
         self.previous = None
         self.charged_wh = self.discharged_wh = 0.0
 
     def gap(self):
+        self.previous = None
+        self.remaining_wh = None
+
+    def mark_full(self):
+        # Explicit operator reference, never inferred from low current or voltage.
+        self.remaining_wh = self.usable_wh
         self.previous = None
 
     def update(self, now, power):
@@ -172,11 +182,18 @@ class EnergyTracker:
                     energy = mean * duration / 3600
                     self.charged_wh += max(0, energy)
                     self.discharged_wh += max(0, -energy)
+                    if self.remaining_wh is not None:
+                        self.remaining_wh = max(0, min(self.usable_wh, self.remaining_wh + energy))
+            else:
+                self.remaining_wh = None
         self.previous = (now, power)
         return dict(nominal_energy_wh=self.nominal_wh,
                     session_charged_wh=self.charged_wh,
                     session_discharged_wh=self.discharged_wh,
-                    remaining_wh=None, remaining_minutes=None, battery_percent=None)
+                    usable_energy_wh=self.usable_wh,
+                    remaining_wh=self.remaining_wh, remaining_minutes=None,
+                    battery_percent=100*self.remaining_wh/self.usable_wh if self.remaining_wh is not None else None,
+                    percentage_source='energy_estimate' if self.remaining_wh is not None else 'unreferenced')
 
 
 def read_status(path=None, now=None):
@@ -210,6 +227,17 @@ def read_status(path=None, now=None):
             result[key] = number
         if not 0 < result['voltage_v'] <= 16 or abs(result['current_a']) > 5.1:
             raise ValueError('Out of range')
+        result.update(battery_percent=None, remaining_wh=None, usable_energy_wh=None)
+        percent = value.get('battery_percent')
+        if percent is not None:
+            remaining, usable = value.get('remaining_wh'), value.get('usable_energy_wh')
+            numbers = (percent, remaining, usable)
+            if (not all(type(v) in (int, float) and math.isfinite(v) for v in numbers)
+                    or not 0 <= percent <= 100 or not 0 <= remaining <= usable or usable <= 0
+                    or value.get('percentage_source') != 'energy_estimate'
+                    or abs(percent - 100*remaining/usable) > 0.01):
+                raise ValueError('Invalid capacity estimate')
+            result.update(battery_percent=percent, remaining_wh=remaining, usable_energy_wh=usable)
         result['battery_alert'] = value.get('battery_alert', 'normal')
         result['shutdown_state'] = value.get('shutdown_state', 'disabled')
         if result['battery_alert'] not in ('normal', 'warming', 'unknown', 'low', 'critical'):
@@ -228,6 +256,8 @@ def status_lines(value):
         return ('UPS UNAVAILABLE', 'CHECK MONITOR', '')
     heading = {'low': 'LOW BATTERY', 'critical': 'CRITICAL BATTERY'}.get(
         value.get('battery_alert'), value['state'].upper())
+    if value.get('battery_percent') is not None:
+        heading += f" ~{round(value['battery_percent'])}%"
     detail = {'blocked': 'SHUTDOWN BLOCKED', 'requested': 'SHUTTING DOWN'}.get(
         value.get('shutdown_state'), f"{value['battery_power_w']:+.2f}W BATTERY")
     return (heading,

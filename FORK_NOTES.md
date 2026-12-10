@@ -48,8 +48,10 @@ The System sidebar gains a battery section matching the existing typography,
 dividers, and label/value rows. It includes voltage, current, battery power,
 session energy totals, and automatic-shutdown status.
 
-A small gauge labeled **Estimated level** shows a voltage-based estimate over
-10.8–12.6 V. Its appearance changes for low battery, and unavailable readings hide
+A small gauge labeled **Estimated level** shows an approximate energy-based
+percentage after an explicit full-charge reference. It uses the provisional
+18.2 Wh usable budget observed in the first discharge test. Without a reference,
+it falls back to a voltage-based estimate over 10.8–12.6 V. Its appearance changes for low battery, and unavailable readings hide
 the gauge. Warning and shutdown-blocked messages appear separately from the
 measurements.
 
@@ -70,7 +72,7 @@ left unchanged.
 
 | State | Behavior |
 | --- | --- |
-| Normal | Coarse, four-step voltage-based fill |
+| Normal | Four-step energy estimate when referenced; voltage fallback otherwise |
 | Charging | Plus sign inside the battery outline |
 | Low battery | Warning icon; brief five-second title notice on entry |
 | Critical battery | Persistent critical title notice |
@@ -120,12 +122,13 @@ Maschine MK3 is the selected controller for physical HUD evaluation.
 | Background service and WebUI telemetry | Running and checked on the Pi |
 | Controller HUD | Implemented; software-rendered previews checked; physical HUD check pending |
 | Other controller models | Shared rendering support and software checks; physical checks pending |
-| Low-battery shutdown on the Pi | Supervised discharge test in progress; outcome not yet established |
-| Usable capacity and runtime estimate | Not calibrated |
+| Low-battery shutdown on the Pi | Critical threshold and accepted request observed; SSH disconnected; clean-stop/project-recovery check pending |
+| Usable capacity and runtime estimate | Provisional 18.2 Wh usable budget from one apparently near-full run; repeatability pending |
 
 Automated checks cover signed readings, overflow/reset handling, session-energy
 integration, fresh/stale status, warning timing, recovery, blocked/retried
-shutdown requests, and controller rendering. A focused run of 31 tests passed.
+shutdown requests, and controller rendering. The original focused run of 31 tests passed; the subsequent capacity/HUD/power
+focused run of 45 tests also passed.
 
 Broader Python discovery ran 1,594 tests: 1,479 passed, 106 were skipped, and nine
 errored in the local macOS environment. Two OpenSSL-related cases passed when
@@ -153,8 +156,11 @@ python3 -m tools.capture_battery_hud_mk3
 
 ## Measurement and operational limits
 
-- **The gauge is approximate.** It is a linear voltage display, not a measured
-  state-of-charge curve. Charging and load affect its apparent level.
+- **The gauge is approximate.** Its referenced percentage integrates battery
+  power against a provisional 18.2 Wh usable budget. Missing data or a monitor
+  restart invalidates the reference. The fallback gauge is a linear voltage
+  display, affected by charging and load. No remaining-runtime calculation is
+  implemented.
 - **Idle does not mean full.** Small current, charger presence, and charge
   completion are different observations. No verified full-charge indicator is
   implemented.

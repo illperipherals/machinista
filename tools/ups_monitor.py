@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import stat
 from pathlib import Path
 import sys
 import time
@@ -20,12 +21,27 @@ def publish(value, path):
     print(line, flush=True)
 
 
+def consume_full_reference(path, now):
+    """Consume a fresh empty operator marker; never read or follow its contents."""
+    if path is None:
+        return False
+    try:
+        info = path.lstat()
+        valid = stat.S_ISREG(info.st_mode) and info.st_size == 0 and 0 <= now-info.st_mtime <= 30
+        path.unlink()
+        return valid
+    except FileNotFoundError:
+        return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bus', type=int, default=1)
     parser.add_argument('--address', type=lambda v: int(v, 0), default=0x41)
     parser.add_argument('--status-file', type=Path)
     parser.add_argument('--once', action='store_true')
+    parser.add_argument('--usable-wh', type=float, default=18.2,
+                        help='Provisional usable energy to the shutdown threshold (Wh)')
     parser.add_argument('--shutdown', action='store_true',
                         default=os.environ.get('MACHINISTA_UPS_SHUTDOWN') == '1',
                         help='Enable graceful shutdown through the Machinista power broker')
@@ -35,11 +51,12 @@ def main():
     args = parser.parse_args()
     try:
         policy = BatteryPolicy(args.warning_voltage, args.shutdown_voltage, args.recovery_voltage)
+        tracker = EnergyTracker(usable_wh=args.usable_wh)
     except ValueError as error:
         parser.error(str(error))
     shutdown = ShutdownControl(enabled=args.shutdown and not args.once)
     import smbus
-    tracker = EnergyTracker()
+    reference = args.status_file.with_name('full-reference') if args.status_file and not args.once else None
     bus = sensor = None
     try:
         while True:
@@ -50,6 +67,8 @@ def main():
                     sensor = INA219(bus, args.address)
                     time.sleep(0.2)
                 sample = sensor.sample()
+                if consume_full_reference(reference, time.time()):
+                    tracker.mark_full()
                 now = time.monotonic()
                 protection = policy.update(now, sample['voltage_v'])
                 value = dict(ok=True, updated=time.time(), **sample,

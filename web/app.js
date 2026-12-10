@@ -34,12 +34,18 @@ function renderUPS(u){
  $('ups-gauge').hidden=!gaugeValid;
  const track=$('ups-gauge-track');
  if(gaugeValid){
-  const volts=u.voltage_v,level=Math.max(0,Math.min(1,(volts-10.8)/1.8));
-  $('ups-gauge-voltage').textContent=volts.toFixed(2)+' V';
+  const volts=u.voltage_v,hasPercent=Number.isFinite(u.battery_percent);
+  const level=hasPercent?Math.max(0,Math.min(1,u.battery_percent/100)):Math.max(0,Math.min(1,(volts-10.8)/1.8));
+  $('ups-gauge-voltage').textContent=hasPercent?'~'+Math.round(u.battery_percent)+' %':volts.toFixed(2)+' V';
+  $('ups-gauge-min').textContent=hasPercent?'0 % usable':'10.8 V';
+  $('ups-gauge-max').textContent=hasPercent?'100 % usable':'12.6 V';
+  $('ups-gauge-note').textContent=hasPercent?'Estimated usable energy to shutdown; based on one observed discharge.':'Voltage-based estimate; full-charge reference needed for percentage.';
+  track.setAttribute('aria-valuemin',hasPercent?'0':'10.8');
+  track.setAttribute('aria-valuemax',hasPercent?'100':'12.6');
   $('ups-gauge-fill').style.width=(level*100)+'%';
   $('ups-gauge-fill').classList.toggle('ups-low',volts<=11.1||['low','critical'].includes(u.battery_alert));
-  track.setAttribute('aria-valuenow',String(Math.max(10.8,Math.min(12.6,volts))));
-  track.setAttribute('aria-valuetext',volts.toFixed(2)+' volts, voltage-based estimate');
+  track.setAttribute('aria-valuenow',String(hasPercent?Math.max(0,Math.min(100,u.battery_percent)):Math.max(10.8,Math.min(12.6,volts))));
+  track.setAttribute('aria-valuetext',hasPercent?'Approximately '+Math.round(u.battery_percent)+' percent usable energy remaining':volts.toFixed(2)+' volts, voltage-based estimate');
  }else{
   $('ups-gauge-voltage').textContent='—';
   $('ups-gauge-fill').style.width='0%';
@@ -48,6 +54,7 @@ function renderUPS(u){
 
  $('ups-reading').textContent=valid?({charging:'Charging',discharging:'Discharging',idle:'Idle'}[u.state]||'Unknown'):'Unavailable';
  $('ups-energy').hidden=!valid;
+ $('ups-remaining').textContent=valid&&Number.isFinite(u.remaining_wh)?'~'+u.remaining_wh.toFixed(1)+' Wh':'Unreferenced';
  for(const [id,key,places,unit] of [
   ['ups-voltage','voltage_v',2,'V'],['ups-current','current_a',3,'A'],
   ['ups-power','battery_power_w',2,'W'],['ups-out','session_discharged_wh',3,'Wh'],
